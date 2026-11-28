@@ -1,0 +1,73 @@
+name: Sync Upstream Repositories
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # every day at 06:00 UTC
+  workflow_dispatch:       # manual trigger
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync KJH998
+        run: |
+          git remote remove upstream-repo1 2>/dev/null || true
+          git remote add upstream-repo1 https://github.com/phu889/kjh998.git
+          if git fetch upstream-repo1; then
+            if [ -d KJH998 ]; then
+              git subtree pull --prefix=KJH998 upstream-repo1 main --squash || true
+            else
+              git subtree add --prefix=KJH998 upstream-repo1 main --squash || true
+            fi
+          else
+            echo "Upstream phu889/kjh998 not available – keeping local KJH998"
+          fi
+
+      - name: Sync EHR663
+        run: |
+          git remote remove upstream-repo2 2>/dev/null || true
+          git remote add upstream-repo2 https://github.com/FGBLH/EHR663.git
+          if git fetch upstream-repo2; then
+            if [ -d EHR663 ]; then
+              git subtree pull --prefix=EHR663 upstream-repo2 main --squash || true
+            else
+              git subtree add --prefix=EHR663 upstream-repo2 main --squash || true
+            fi
+          else
+            echo "Upstream FGBLH/EHR663 no longer exists – keeping local EHR663 as-is"
+          fi
+
+      - name: Sync EasyTVbox
+        run: |
+          git remote remove upstream-repo3 2>/dev/null || true
+          git remote add upstream-repo3 https://github.com/EasyXC/EasyTVbox.git
+          if git fetch upstream-repo3; then
+            if [ -d EasyTVbox ]; then
+              git subtree pull --prefix=EasyTVbox upstream-repo3 main --squash || true
+            else
+              git subtree add --prefix=EasyTVbox upstream-repo3 main --squash || true
+            fi
+          else
+            echo "Upstream EasyXC/EasyTVbox not available – keeping local EasyTVbox"
+          fi
+
+      - name: Push changes (only if needed)
+        run: |
+          if git diff --quiet HEAD origin/main 2>/dev/null; then
+            echo "No changes to push"
+          else
+            git push origin HEAD:main
+          fi
